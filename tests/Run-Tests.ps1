@@ -652,6 +652,40 @@ Test 'completed to-dos sink to the bottom of their group, on screen only' {
     Equal (Titles today) 'B | A | C | D' 'the command line lists the same order'
 }
 
+Test 'the help page lists every key and can be scrolled to the end' {
+    param($root)
+    tend sample 6>$null
+    $S = New-Ui $root
+    $help = (Inside { Get-TendUiHelpLines }) -join "`n"
+    # one entry per key the app handles, as the help page spells it
+    $expected = @(
+        'up / down, j / k', 'PgUp / PgDn', 'Home / End', 'tab', 'left / right, h / l', 'enter', 'esc',
+        '1 - 7', '/ ', 'ctrl+r, ctrl+l, F5', '? ', 'q, ctrl+c',
+        'n ', 'space, x', 'X ', 'r ', 't / e', 's / a', 'w ', 'd ', 'R ', 'm ', 'J / K', 'N / c', 'o ', 'D, delete',
+        'P / A', 'C ', 'v ', 'p ', 'S ', 'p, D, delete',
+        'enter / esc', 'backspace / delete', 'ctrl+u', 'ctrl+a / ctrl+e', 'type to filter'
+    )
+    foreach ($key in $expected) {
+        True ($help -cmatch ('(?m)^\s+' + [regex]::Escape($key)) -or $help.Contains($key)) "help mentions '$key'"
+    }
+    foreach ($line in ($help -split "`n")) { True ($line.Length -le 76) "help line fits an 80-column window: $line" }
+
+    # 24 rows show 18 lines of help at a time
+    $total = @(Inside { Get-TendUiHelpLines }).Count
+    Hit $S '?' 'q'
+    True ($S.LastFrame -match "Keys   lines 1-18 of $total   -- more below") 'the title says there is more'
+    True ($S.LastFrame -match 'Moving around') 'it starts at the top'
+    True ($S.LastFrame -notmatch 'Inbox\s+3 ') 'and takes the whole width (no sidebar)'
+    Hit $S '?' 'PageDown', 'q'
+    True ($S.LastFrame -match 'Keys   lines 18-35 of') 'PgDn moves on a page, keeping one line for context'
+    Hit $S '?' 'End', 'q'
+    True ($S.LastFrame -match "lines $($total - 17)-$total of $total   -- end --") 'End reaches the last line'
+    True ($S.LastFrame -match 'In a picker') 'the last line is shown'
+    Hit $S '?' 'DownArrow', 'DownArrow', 'UpArrow', 'Spacebar', 'PageUp', 'Home', 'q'
+    True ($S.LastFrame -match 'Keys   lines 1-18 of') 'arrows, space, PgUp and Home scroll too'
+    True ((Screen $S) -match 'Inbox\s+3 ') 'closing it brings the lists back'
+}
+
 Write-Host 'Renaming and deleting projects and areas'
 Test 'r renames a project: file, title line and view follow, to-dos are untouched' {
     param($root)

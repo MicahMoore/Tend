@@ -381,6 +381,8 @@ function Get-TendFrame {
 
     $SW = [Math]::Max(20, [Math]::Min(30, [int]($W / 4)))
     $LW = $W - $SW - 3
+    $wide = [bool]($S.Overlay -and $S.Overlay.Wide)      # the help page takes the whole width
+    if ($wide) { $LW = $W }
     $bodyH = $H - 4
     $lines = New-Object 'System.Collections.Generic.List[string]'
 
@@ -422,7 +424,8 @@ function Get-TendFrame {
     $pane = New-Object 'System.Collections.Generic.List[string]'
     $viewH = $bodyH - 2
     if ($S.Overlay) {
-        $pane.Add($st.Bold + (Format-TendFit $S.Overlay.Title $LW) + $st.Reset)
+        $otitle = $S.Overlay.Title; if ($wide) { $otitle = ' ' + $otitle }
+        $pane.Add($st.Bold + (Format-TendFit $otitle $LW) + $st.Reset)
         $pane.Add(''.PadRight($LW))
         $items = @($S.Overlay.Lines)
         $top = 0
@@ -432,7 +435,9 @@ function Get-TendFrame {
             $i = $top + $r
             if ($i -ge $items.Count) { $pane.Add(''.PadRight($LW)); continue }
             $text = Format-TendFit ('  ' + $items[$i]) $LW
-            if ($i -eq $S.Overlay.Index) { $pane.Add($st.Rev + $text + $st.Reset) } else { $pane.Add($text) }
+            if ($i -eq $S.Overlay.Index) { $pane.Add($st.Rev + $text + $st.Reset) }
+            elseif ($wide -and $items[$i] -match '^\S') { $pane.Add($st.Bold + $st.Cyan + $text + $st.Reset) }      # a section title
+            else { $pane.Add($text) }
         }
     } else {
         $title = Get-TendViewTitle $S.Store $S.View
@@ -474,7 +479,9 @@ function Get-TendFrame {
     }
 
     $bar = $st.Dim + ' ' + [char]0x2502 + ' ' + $st.Reset
-    for ($r = 0; $r -lt $bodyH; $r++) { $lines.Add($sideLines[$r] + $bar + $pane[$r]) }
+    for ($r = 0; $r -lt $bodyH; $r++) {
+        if ($wide) { $lines.Add($pane[$r]) } else { $lines.Add($sideLines[$r] + $bar + $pane[$r]) }
+    }
 
     # status / prompt line, then key hints
     if ($S.Prompt) {
@@ -574,60 +581,109 @@ function Read-TendUiChoice {
     } finally { $S.Overlay = $null }
 }
 
+function Get-TendUiHelpLines {
+    # Every key the app understands. Keep this in step with Invoke-TendUiKey,
+    # Read-TendUiLine and Read-TendUiChoice: the tests check the common ones.
+    return @(
+        'Moving around'
+        '  up / down, j / k       move the cursor'
+        '  PgUp / PgDn            move ten rows'
+        '  Home / End             first / last row'
+        '  tab                    switch between the sidebar and the list'
+        '  left / right, h / l    go to the sidebar / go to the list'
+        '  enter                  in the sidebar: go into the list'
+        '                         on a to-do: show or hide its notes and checklist'
+        '                         on a project row: open the project'
+        '  esc                    in a list: to the sidebar; after a search: go back'
+        '  1 - 7                  Inbox Today Upcoming Anytime Someday Logbook Trash'
+        '  /                      search; #tag finds a tag, #a #b to-dos with both'
+        '  ctrl+r, ctrl+l, F5     reload the files'
+        '  ?                      this page                q, ctrl+c    quit'
+        ''
+        'To-dos  (cursor on a to-do in the list)'
+        '  n                      new to-do in the list being shown'
+        '                         e.g. Call Sam #phone when:fri due:dec-20 repeat:1w'
+        '  space, x               complete / reopen'
+        '  X                      cancel'
+        '  r                      edit title, tags and dates in one line'
+        '  t / e                  do it today / this evening'
+        '  s / a                  someday / anytime (no date)'
+        '  w                      when: tomorrow, fri, +3d, dec 25, someday, none ...'
+        '  d                      deadline (none clears it)'
+        '  R                      repeat: 1d, 2w, 1m, 1y, none'
+        '  m                      move to another list (type to filter)'
+        '  J / K                  move down / up among its neighbours'
+        '  N / c                  add a note / add a checklist item'
+        '  o                      open the markdown file in $EDITOR at this to-do'
+        '  D, delete              delete (to the Trash; from the Trash, for good)'
+        ''
+        'Checklist items  (press enter on a to-do to show them)'
+        '  space, x, enter        tick / untick'
+        '  r                      reword'
+        '  D, delete              remove, for good'
+        ''
+        'Projects and areas'
+        '  P / A                  new project (in the area being shown) / new area'
+        '  C                      complete or reopen the project being shown'
+        '  v                      in an area: summary <-> every to-do in its projects'
+        '  With the sidebar cursor on a project or area (or on a project row):'
+        '    r                    rename'
+        '    m                    move a project to another area, or to no area'
+        '    D, delete            delete (moved to the .trash folder, not destroyed)'
+        ''
+        'Tags and pinned filters'
+        '  A filter is one or more #tags (#home #weekend = both) and optional words.'
+        '  p                      pin the tag or search being shown / unpin it'
+        '  S                      new sidebar section (plain s works in the sidebar)'
+        '  space, x               on a sidebar heading: fold / unfold'
+        '  With the sidebar cursor on a pinned filter:'
+        '    J / K                move down / up (hops sections at the edge)'
+        '    m                    move to another section'
+        '    r                    edit the filter'
+        '    p, D, delete         unpin'
+        '  With the sidebar cursor on a section name:'
+        '    J / K                move the section down / up'
+        '    r                    rename'
+        '    D, delete            delete the section and unpin its filters'
+        ''
+        'While typing  (new to-do, search, rename ...)'
+        '  enter / esc            save / cancel'
+        '  left / right           move within the text     Home / End   start / end'
+        '  backspace / delete     erase'
+        '  ctrl+u                 erase back to the start'
+        '  ctrl+a / ctrl+e        jump to the start / end'
+        '  In a picker (move to ...): type to filter, up / down to choose, enter, esc'
+    )
+}
+
 function Show-TendUiHelp($S) {
-    $S.Overlay = @{
-        Title = 'Keys'; Index = -1; Top = 0; Hint = 'up/down scroll   any other key closes'
-        Lines = @(
-            'Moving around'
-            '  up/down or j/k    move            tab, left/right   sidebar <-> list'
-            '  1-7               Inbox, Today, Upcoming, Anytime, Someday, Logbook, Trash'
-            '  /                 search (#tag finds a tag)      esc   back'
-            '  enter             show notes and checklist / open a project'
-            '  v                 in an area: switch between a summary (its own to-dos and a list of'
-            '                      projects) and every to-do in the area, project by project'
-            ''
-            'To-dos'
-            '  n                 new to-do in this list'
-            '                      e.g.  Call Sam #phone when:fri due:dec-20 repeat:1w'
-            '  space or x        complete / reopen (also ticks checklist items)'
-            '  X                 cancel'
-            '  r                 edit title, tags and dates (on a checklist item: reword it)'
-            '  t  e  s  a        when: today, this evening, someday, anytime'
-            '  w                 when: tomorrow, fri, +3d, dec 25, 2026-12-25 ...'
-            '  d                 deadline          R   repeat (1d, 2w, 1m, none)'
-            '  m                 move to another list'
-            '  J / K             move down / up within its list'
-            '  N                 add a note        c   add a checklist item'
-            '  o                 open the markdown file in $EDITOR'
-            '  D or delete       delete (to Trash; from Trash, for good)'
-            '                      on a checklist item: removes just that item, for good'
-            ''
-            'Tags and filters (a filter is one or more #tags, e.g. #home #weekend)'
-            '  Tags in the sidebar lists every tag in use; / then #a #b finds to-dos with both'
-            '  p                 pin the tag or search being shown to the sidebar / unpin it'
-            '  S (shift+s)       new sidebar section for pinned filters; plain s also works in the sidebar'
-            '  space             on a heading in the sidebar (section, area, All tags): fold / unfold'
-            '  With the sidebar cursor on a pinned filter or a section:'
-            '    J / K           move it down / up (a filter hops into the next section at the edge)'
-            '    m               move a filter to another section'
-            '    r               edit the filter / rename the section'
-            '    D               unpin the filter / delete the section'
-            ''
-            'Lists'
-            '  P                 new project       A   new area'
-            '  r / D             with the sidebar cursor on a project or area: rename / delete it'
-            '  m                 with the sidebar cursor on a project: move it to another area'
-            '                      (deleted ones are moved to the .trash folder, not destroyed)'
-            '  C                 complete / reopen the project being shown'
-            '  ctrl+r or F5      reload            q   quit'
-        )
-    }
+    # The help page takes the whole width and scrolls; the title says how much
+    # more there is, so nobody has to guess that it continues.
+    $lines = Get-TendUiHelpLines
+    $top = 0
     try {
         while ($true) {
+            $size = & $S.Size
+            $page = [Math]::Max(1, [int]$size.H - 6)             # rows of help that fit
+            $max = [Math]::Max(0, $lines.Count - $page)
+            $top = [Math]::Max(0, [Math]::Min($top, $max))
+            $title = "Keys   lines $($top + 1)-$([Math]::Min($lines.Count, $top + $page)) of $($lines.Count)"
+            if ($top -lt $max) { $title += '   -- more below: press down or PgDn --' }
+            elseif ($max -gt 0) { $title += '   -- end --' }
+            $S.Overlay = @{
+                Title = $title; Index = -1; Wide = $true
+                Lines = @($lines | Select-Object -Skip $top)
+                Hint = 'down / up, PgDn / PgUp, space, Home / End scroll   any other key closes'
+            }
             Write-TendFrame $S
             $k = & $S.ReadKey
-            if ($k.Key -eq 'DownArrow' -or [string]$k.KeyChar -ceq 'j') { $S.Overlay.Top++ }
-            elseif ($k.Key -eq 'UpArrow' -or [string]$k.KeyChar -ceq 'k') { $S.Overlay.Top = [Math]::Max(0, $S.Overlay.Top - 1) }
+            $c = [string]$k.KeyChar
+            if ($k.Key -eq 'DownArrow' -or $c -ceq 'j') { $top++ }
+            elseif ($k.Key -eq 'UpArrow' -or $c -ceq 'k') { $top-- }
+            elseif ($k.Key -eq 'PageDown' -or $k.Key -eq 'Spacebar') { $top += $page - 1 }
+            elseif ($k.Key -eq 'PageUp') { $top -= $page - 1 }
+            elseif ($k.Key -eq 'Home') { $top = 0 }
+            elseif ($k.Key -eq 'End') { $top = $max }
             else { break }
         }
     } finally { $S.Overlay = $null }

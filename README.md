@@ -145,16 +145,23 @@ When the app changes a to-do it rewrites that one line, with tags and dates move
 
 ## The app
 
-Run `tend`. Press `?` for the full key list.
+Run `tend`. Press `?` at any time for the full key list. It is longer than most windows, so its title shows where you are (`lines 1-24 of 68 -- more below`); scroll with the arrow keys, PgDn / PgUp or space, and press any other key to close it.
+
+![The in-app help page](docs/help.png)
+
+The keys used most:
 
 | Key | Does |
 | --- | --- |
 | up / down, `j` / `k` | move |
-| tab, left / right | switch between the sidebar and the list |
+| PgUp / PgDn, Home / End | move ten rows; first / last row |
+| tab | switch between the sidebar and the list |
+| left / right, `h` / `l` | go to the sidebar / the list |
+| esc | in a list: to the sidebar; after a search: go back |
 | `1` - `7` | jump to Inbox, Today, Upcoming, Anytime, Someday, Logbook, Trash |
 | `n` | new to-do in the current list |
 | space, `x` | complete / reopen (also ticks checklist items) |
-| enter | show notes and checklist; open a project |
+| enter | on a to-do: show notes and checklist; on a project row: open it; in the sidebar: go into the list |
 | `t` `e` `s` `a` | when: today, this evening, someday, anytime |
 | `w` / `d` / `R` | set when / deadline / repeat |
 | `r` | edit title, tags and dates in one line |
@@ -166,8 +173,10 @@ Run `tend`. Press `?` for the full key list.
 | `D`, delete | delete (to Trash) |
 | `X` | cancel |
 | `/` | search; `#tag` finds a tag, `#a #b` to-dos with both |
-| `ctrl+r`, F5 | reload |
-| `q` | quit |
+| `ctrl+r`, `ctrl+l`, F5 | reload |
+| `q`, `ctrl+c` | quit |
+
+While typing (a new to-do, a search, a rename): enter saves, esc cancels, left / right and Home / End move within the text, `ctrl+u` erases back to the start. In a picker, type to filter and use up / down to choose.
 
 Anywhere you type a to-do you can add details inline, and dates can be relative:
 
