@@ -1,13 +1,18 @@
 name: Release
 
-# Push a tag like v1.2.0 to publish a release:
-#   1. set ModuleVersion in Tend/Tend.psd1
-#   2. add a "## 1.2.0" section to CHANGELOG.md
-#   3. commit, then:  git tag v1.2.0 && git push origin main v1.2.0
+# Publishes tend-<version>.zip as a GitHub release. The version is whatever
+# ModuleVersion says in Tend/Tend.psd1, and the notes are that version's
+# section of CHANGELOG.md. Three ways to start it:
+#
+#   * On GitHub: Actions > Release > Run workflow (on main). Creates the tag too.
+#   * On GitHub: Releases > Draft a new release, with a new tag such as v1.2.0.
+#     This workflow then attaches the zip and fills in the notes.
+#   * From a clone:  git tag v1.2.0 && git push origin v1.2.0
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,25 +30,44 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Tag matches the module version
+      - name: Work out the version
+        id: version
         shell: pwsh
         run: |
           $version = (Import-PowerShellDataFile ./Tend/Tend.psd1).ModuleVersion
-          if ("v$version" -ne $env:GITHUB_REF_NAME) {
-            throw "The tag is $env:GITHUB_REF_NAME but Tend/Tend.psd1 says version $version. They must match (tag v$version)."
+          $tag = "v$version"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $tag) {
+            throw "The tag is $env:GITHUB_REF_NAME but Tend/Tend.psd1 says version $version. They must match (tag $tag)."
           }
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -and $env:GITHUB_REF_NAME -ne 'main') {
+            throw "Run this from main (it was started on $env:GITHUB_REF_NAME)."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Releasing $tag"
 
       - name: Build the zip and release notes
-        id: build
         shell: pwsh
-        run: ./build/Build-Release.ps1 | Where-Object { $_ -like 'version=*' } >> $env:GITHUB_OUTPUT
+        run: ./build/Build-Release.ps1
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.build.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/tend-$VERSION.zip" \
-            --title "Tend $VERSION" \
-            --notes-file dist/release-notes.md \
-            --verify-tag
+          zip="dist/tend-$VERSION.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # The release already exists (drafted on the website, or this is a re-run):
+            # attach the zip, and fill in the notes if none were written.
+            gh release upload "$TAG" "$zip" --clobber
+            body=$(gh release view "$TAG" --json body --jq .body)
+            if [ -z "$body" ]; then
+              gh release edit "$TAG" --title "Tend $VERSION" --notes-file dist/release-notes.md
+            fi
+          else
+            # Creates the tag as well when it doesn't exist yet.
+            gh release create "$TAG" "$zip" --target "$GITHUB_SHA" \
+              --title "Tend $VERSION" --notes-file dist/release-notes.md
+          fi
+          gh release view "$TAG" --json url,tagName,assets --jq '"Published \(.tagName): \(.url) (\(.assets | length) file)"'

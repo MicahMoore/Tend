@@ -328,16 +328,15 @@ The tests need no framework. They cover date parsing, the markdown round trip, e
 
 **CI.** Every push to `main` and every pull request runs the checks on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1: the module manifest is validated, the tests run, and the module is installed and used from a fresh session.
 
-**Releasing.** Releases are cut by pushing a tag:
+**Releasing.** To cut a release:
 
 1. Set `ModuleVersion` in `Tend/Tend.psd1`.
 2. Add a `## <version>` section to `CHANGELOG.md`. It becomes the release notes.
-3. Commit, then tag and push:
+3. Commit and push to `main`, then start the release in any of these ways:
 
-   ```powershell
-   git tag v1.1.0
-   git push origin main v1.1.0
-   ```
+   - On GitHub, open **Actions**, choose **Release**, press **Run workflow** and run it on `main`. This creates the tag for you.
+   - On GitHub, open **Releases**, press **Draft a new release**, type a new tag such as `v1.1.0` and publish. The workflow attaches the zip and fills in the notes.
+   - From a clone: `git tag v1.1.0` then `git push origin v1.1.0`.
 
 The release workflow runs the CI checks, confirms the tag matches the module version, builds `tend-<version>.zip` and publishes it as a GitHub release.
 
