@@ -40,6 +40,8 @@ function Put([string]$Root, [string]$Rel, [string[]]$Lines) {
     [System.IO.File]::WriteAllText($path, (($Lines -join "`n") + "`n"))
 }
 function Read([string]$Root, [string]$Rel) { return [System.IO.File]::ReadAllText((Join-Path $Root $Rel)) }
+# The area folders on disk. Dot-folders (.tend, .trash) are the app's own; Windows lists them, Linux hides them.
+function AreaFolders([string]$Root) { return (@(Get-ChildItem $Root -Directory -Name | Where-Object { $_ -notmatch '^\.' } | Sort-Object) -join ',') }
 function Titles([string]$List) { return (@(Get-TendTask $List | ForEach-Object { $_.Title }) -join ' | ') }
 # Runs a script block inside the module, to reach its private functions.
 function Inside([scriptblock]$Body) { return & $module $Body @args }
@@ -743,7 +745,7 @@ Test 'areas: r renames the folder and its own file, D deletes the lot' {
 
     SideTo $S 'Home'
     Hit $S 'r' (@('Backspace') * 10 + @('<HOME>', 'Enter'))     # capitals only
-    Equal (@(Get-ChildItem $root -Directory -Name) -join ',') 'HOME,Job'
+    Equal (AreaFolders $root) 'HOME,Job'
 
     SideTo $S 'Job'
     Hit $S 'D' 'y'
@@ -817,7 +819,7 @@ Test 'tend rename / delete-project / delete-area' {
     True (Test-Path (Join-Path $root '.trash/Site Relaunch.md')) 'project deleted'
     tend delete-area Household 6>$null
     True (Test-Path (Join-Path $root '.trash/Household/Vacation.md')) 'area deleted'
-    Equal (@(Get-ChildItem $root -Directory -Name) -join ',') 'Work'
+    Equal (AreaFolders $root) 'Work'
 }
 
 Write-Host ''
