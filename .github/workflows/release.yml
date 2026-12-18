@@ -8,6 +8,9 @@ name: Release
 #   * On GitHub: Releases > Draft a new release, with a new tag such as v1.2.0.
 #     This workflow then attaches the zip and fills in the notes.
 #   * From a clone:  git tag v1.2.0 && git push origin v1.2.0
+#
+# A version can be released once. If ModuleVersion has not been raised since
+# the last release, the run fails at the first step and nothing is changed.
 
 on:
   push:
@@ -18,20 +21,17 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    uses: ./.github/workflows/ci.yml
-
-  release:
-    name: Publish release
-    needs: test
+  version:
+    name: Check the version is new
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Work out the version
-        id: version
+      - name: Read the version
+        id: read
         shell: pwsh
         run: |
           $version = (Import-PowerShellDataFile ./Tend/Tend.psd1).ModuleVersion
@@ -44,7 +44,40 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          Write-Host "Releasing $tag"
+          Write-Host "Version $version, tag $tag"
+
+      - name: Refuse a version that is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.read.outputs.version }}
+          TAG: ${{ steps.read.outputs.tag }}
+        run: |
+          how="Raise ModuleVersion in Tend/Tend.psd1, add a section for it to CHANGELOG.md, push, and run this again."
+          # Already published: the release exists and has its zip.
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2> /dev/null | grep -qxF "tend-$VERSION.zip"; then
+            echo "::error::Version $VERSION is already released. $how"
+            exit 1
+          fi
+          # Started with the Run workflow button: the tag must not exist yet, or the
+          # release would be built from main while the tag points somewhere else.
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "::error::The tag $TAG already exists, so version $VERSION has been used. $how"
+            exit 1
+          fi
+          echo "Version $VERSION has not been released yet."
+
+  test:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish release
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Build the zip and release notes
         shell: pwsh
@@ -53,14 +86,15 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           zip="dist/tend-$VERSION.zip"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            # The release already exists (drafted on the website, or this is a re-run):
-            # attach the zip, and fill in the notes if none were written.
-            gh release upload "$TAG" "$zip" --clobber
+            # The release was drafted on the website and has no zip yet: attach it,
+            # and fill in the notes if none were written. Without --clobber this
+            # fails rather than replace a file that is already there.
+            gh release upload "$TAG" "$zip"
             body=$(gh release view "$TAG" --json body --jq .body)
             if [ -z "$body" ]; then
               gh release edit "$TAG" --title "Tend $VERSION" --notes-file dist/release-notes.md

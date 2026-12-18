@@ -338,7 +338,9 @@ The tests need no framework. They cover date parsing, the markdown round trip, e
    - On GitHub, open **Releases**, press **Draft a new release**, type a new tag such as `v1.1.0` and publish. The workflow attaches the zip and fills in the notes.
    - From a clone: `git tag v1.1.0` then `git push origin v1.1.0`.
 
-The release workflow runs the CI checks, confirms the tag matches the module version, builds `tend-<version>.zip` and publishes it as a GitHub release.
+The release workflow first checks that the version is new, then runs the CI checks, builds `tend-<version>.zip` and publishes it as a GitHub release.
+
+A version can be released only once. If `ModuleVersion` hasn't been raised since the last release, the run fails at its first step with a message saying so, and the existing release is left untouched.
 
 ## Status
 
