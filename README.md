@@ -1,5 +1,7 @@
 # Tend
 
+[![CI](https://github.com/MicahMoore/Tend/actions/workflows/ci.yml/badge.svg)](https://github.com/MicahMoore/Tend/actions/workflows/ci.yml)
+
 A keyboard-driven to-do app for the terminal, written in PowerShell.
 Your to-dos are plain markdown: one folder per area, one file per project, one checkbox per to-do.
 
@@ -30,7 +32,7 @@ Your to-dos are plain markdown: one folder per area, one file per project, one c
 
 You need **PowerShell 7** (`pwsh`) on Windows, macOS or Linux. On Windows, `winget install Microsoft.PowerShell` installs it.
 
-1. Download `tend-<version>.zip` from the [latest release](../../releases/latest) and unzip it.
+1. Download `tend-<version>.zip` from the [latest release](https://github.com/MicahMoore/Tend/releases/latest) and unzip it.
 2. Open PowerShell 7 in the unzipped folder and run the installer:
 
    ```powershell
@@ -308,8 +310,8 @@ Tend is configured with environment variables.
 ## Development
 
 ```powershell
-git clone <this repository>
-cd tend
+git clone https://github.com/MicahMoore/Tend.git
+cd Tend
 ./tests/Run-Tests.ps1
 ```
 

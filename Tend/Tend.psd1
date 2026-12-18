@@ -13,5 +13,10 @@
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = @('tend')
-    PrivateData       = @{ PSData = @{ Tags = @('todo', 'tasks', 'markdown', 'tui', 'productivity') } }
+    PrivateData       = @{
+        PSData = @{
+            Tags       = @('todo', 'tasks', 'markdown', 'tui', 'productivity')
+            ProjectUri = 'https://github.com/MicahMoore/Tend'
+        }
+    }
 }
