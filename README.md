@@ -31,7 +31,7 @@ Your to-dos are plain markdown: one folder per area, one file per project, one c
 
 ## Install
 
-You need **PowerShell 7** (`pwsh`) on Windows, macOS or Linux. On Windows, `winget install Microsoft.PowerShell` installs it.
+You need **PowerShell 7** (`pwsh`) on Windows or Linux. It should also work on macOS, but that isn't tested. On Windows, `winget install Microsoft.PowerShell` installs it.
 
 1. Download `tend-<version>.zip` from the [latest release](https://github.com/MicahMoore/Tend/releases/latest) and unzip it.
 2. Open PowerShell 7 in the unzipped folder and run the installer:
@@ -326,7 +326,7 @@ The tests need no framework. They cover date parsing, the markdown round trip, e
 | `build/Build-Release.ps1` | builds the release zip and its notes into `dist/` |
 | `.github/workflows/` | CI and the release workflow |
 
-**CI.** Every push to `main` and every pull request runs the checks on Linux, macOS and Windows with PowerShell 7, and on Windows PowerShell 5.1: the module manifest is validated, the tests run, and the module is installed and used from a fresh session. The macOS check is advisory: GitHub's macOS machines are often unavailable, so it can't fail a run or hold back a release.
+**CI.** Every push to `main` and every pull request runs the checks on Linux and Windows with PowerShell 7, and on Windows PowerShell 5.1: the module manifest is validated, the tests run, and the module is installed and used from a fresh session.
 
 **Releasing.** Releases are cut by pushing a tag:
 
@@ -343,7 +343,7 @@ The release workflow runs the CI checks, confirms the tag matches the module ver
 
 ## Status
 
-- The automated tests run on Linux, macOS and Windows. They drive the full-screen app with scripted keys rather than a real terminal window; day-to-day use in a real terminal has so far been on Linux and Windows.
+- The automated tests run on Linux and Windows (PowerShell 7 and Windows PowerShell 5.1). They drive the full-screen app with scripted keys rather than a real terminal window. macOS is not tested.
 - Not there yet: undo, and correct column alignment for emoji or CJK text in titles.
 - See [CHANGELOG.md](CHANGELOG.md) for what each release contains.
 

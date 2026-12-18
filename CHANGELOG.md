@@ -13,4 +13,4 @@ The first release.
 - **Tags and pinned filters**: every tag is listed in the sidebar; filters of one or more tags can be pinned, reordered and grouped into your own sections; sidebar headings fold.
 - **Command line** (`tend add`, `tend today`, `tend done 2` ...) and **pipeline cmdlets** (`Get-TendTask`, `Add-TendTask`, `Set-TendTask`, `Complete-TendTask`, `Move-TendTask`, `Remove-TendTask`, `New-TendProject`, `New-TendArea`).
 - **Plain markdown storage**: a folder per area, a file per project, a checkbox per to-do. Changes made to the files by other programs are picked up within a second.
-- **Installer** for PowerShell 7 on Windows, macOS and Linux, and for Windows PowerShell 5.1.
+- **Installer** for PowerShell 7 on Windows and Linux, and for Windows PowerShell 5.1.

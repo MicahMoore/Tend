@@ -13,17 +13,12 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # GitHub's macOS machines are often unavailable, and a job that never gets one
-    # fails after a long wait. That check is advisory: it cannot fail the run or
-    # hold back a release.
-    continue-on-error: ${{ matrix.optional == true }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: 'Linux, PowerShell 7',    os: ubuntu-latest,  shell: pwsh }
-          - { name: 'macOS, PowerShell 7',    os: macos-latest,   shell: pwsh, optional: true }
           - { name: 'Windows, PowerShell 7',  os: windows-latest, shell: pwsh }
           - { name: 'Windows PowerShell 5.1', os: windows-latest, shell: powershell }
     defaults:
