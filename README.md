@@ -326,7 +326,7 @@ The tests need no framework. They cover date parsing, the markdown round trip, e
 | `build/Build-Release.ps1` | builds the release zip and its notes into `dist/` |
 | `.github/workflows/` | CI and the release workflow |
 
-**CI.** Every push to `main` and every pull request runs the checks on Linux, macOS and Windows with PowerShell 7, and on Windows PowerShell 5.1: the module manifest is validated, the tests run, and the module is installed and used from a fresh session.
+**CI.** Every push to `main` and every pull request runs the checks on Linux, macOS and Windows with PowerShell 7, and on Windows PowerShell 5.1: the module manifest is validated, the tests run, and the module is installed and used from a fresh session. The macOS check is advisory: GitHub's macOS machines are often unavailable, so it can't fail a run or hold back a release.
 
 **Releasing.** Releases are cut by pushing a tag:
 
