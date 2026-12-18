@@ -27,6 +27,7 @@ Your to-dos are plain markdown: one folder per area, one file per project, one c
 - [Settings](#settings)
 - [Development](#development)
 - [Status](#status)
+- [License](#license)
 
 ## Install
 
@@ -345,3 +346,7 @@ The release workflow runs the CI checks, confirms the tag matches the module ver
 - The automated tests run on Linux, macOS and Windows. They drive the full-screen app with scripted keys rather than a real terminal window; day-to-day use in a real terminal has so far been on Linux and Windows.
 - Not there yet: undo, and correct column alignment for emoji or CJK text in titles.
 - See [CHANGELOG.md](CHANGELOG.md) for what each release contains.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it freely; keep the copyright notice.

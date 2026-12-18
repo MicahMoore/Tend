@@ -21,28 +21,26 @@ jobs:
           - { name: 'macOS, PowerShell 7',    os: macos-latest,   shell: pwsh }
           - { name: 'Windows, PowerShell 7',  os: windows-latest, shell: pwsh }
           - { name: 'Windows PowerShell 5.1', os: windows-latest, shell: powershell }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}     # pwsh, or powershell for Windows PowerShell 5.1
     steps:
       - uses: actions/checkout@v7
 
       - name: PowerShell version
-        shell: ${{ matrix.shell }}
         run: $PSVersionTable | Out-String
 
       - name: Module manifest is valid
-        shell: ${{ matrix.shell }}
         run: Test-ModuleManifest ./Tend/Tend.psd1 | Format-List Name, Version, ExportedFunctions, ExportedAliases
 
       - name: Tests
-        shell: ${{ matrix.shell }}
         run: ./tests/Run-Tests.ps1
 
       # Install the way a person would, then use it from a brand-new session.
       - name: Install
-        shell: ${{ matrix.shell }}
         run: ./install.ps1
 
       - name: Installed copy works in a new session
-        shell: ${{ matrix.shell }}
         env:
           TEND_HOME: ${{ runner.temp }}/tend-smoke
           NO_COLOR: '1'
