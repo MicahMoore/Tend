@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v1.2.0 to publish a release:
+#   1. set ModuleVersion in Tend/Tend.psd1
+#   2. add a "## 1.2.0" section to CHANGELOG.md
+#   3. commit, then:  git tag v1.2.0 && git push origin main v1.2.0
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag matches the module version
+        shell: pwsh
+        run: |
+          $version = (Import-PowerShellDataFile ./Tend/Tend.psd1).ModuleVersion
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "The tag is $env:GITHUB_REF_NAME but Tend/Tend.psd1 says version $version. They must match (tag v$version)."
+          }
+
+      - name: Build the zip and release notes
+        id: build
+        shell: pwsh
+        run: ./build/Build-Release.ps1 | Where-Object { $_ -like 'version=*' } >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/tend-$VERSION.zip" \
+            --title "Tend $VERSION" \
+            --notes-file dist/release-notes.md \
+            --verify-tag

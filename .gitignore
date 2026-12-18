@@ -1,0 +1,10 @@
+# built by build/Build-Release.ps1
+dist/
+*.zip
+
+# per-machine state the app keeps inside a to-do folder
+.tend/
+.trash/
+
+.DS_Store
+Thumbs.db
